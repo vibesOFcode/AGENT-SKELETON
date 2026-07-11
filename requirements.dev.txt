@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+click
+pytest
+pytest-cov
+httpx
+psutil
+ruff

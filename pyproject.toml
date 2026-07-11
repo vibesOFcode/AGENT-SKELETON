@@ -1,0 +1,43 @@
+[tool.ruff]
+line-length = 200
+target-version = "py312"
+
+
+exclude = [
+    ".git",
+    "__pycache__",
+    ".venv",
+    ".pytest_cache",
+]
+
+[tool.ruff.lint]
+# Règles activées
+select = [
+    "E",    # pycodestyle erreurs: erreurs de style Python qui cassent souvent la lisibilité
+    "W",    # pycodestyle warnings: avertissements de style importants
+    "F",    # pyflakes: bugs probables (variables non définies, imports inutiles, etc.)
+    "I",    # isort: ordre et regroupement des imports
+    "UP",   # pyupgrade: modernise le code vers Python 3.12
+    "B",    # bugbear: pièges fréquents et comportements à risque
+    "C4",   # comprehensions: compréhensions plus propres et plus sûres
+    "SIM",  # simplify: simplifications logiques sans changer le comportement
+    "RUF",  # règles Ruff natives: qualité et cohérence supplémentaires
+    "S",    # bandit: sécurité 
+    "N",    # pep8-naming: conventions de nommage
+    "C90",  # mccabe: limite la complexité cyclomatique
+    "PL",   # pylint (subset Ruff): code smells et erreurs de robustesse
+]
+
+# Règles désactivées
+ignore = [
+    "S101",   # autorise assert dans les tests
+    "PLR2004", # autorise les "magic values"
+    "N818"   # autorise les noms d'exceptions sans "Error"
+]
+
+[tool.ruff.lint.mccabe] 
+max-complexity = 20 
+
+[tool.ruff.lint.pylint] 
+max-branches = 20
+max-statements = 80

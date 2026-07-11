@@ -1,0 +1,90 @@
+image: "$CI_REGISTRY_IMAGE:latest"
+
+stages:
+  - test
+  - coverage
+  - lint
+  - deploy
+
+test:
+  stage: test
+  image:
+    name: "$CI_REGISTRY_IMAGE:latest"
+    entrypoint: [""]
+  script:
+    - pytest --junitxml=report.xml
+  artifacts:
+    when : always
+    reports:
+      junit:
+        - report.xml
+    expire_in: 1 week
+
+coverage:
+  stage: coverage
+  image:
+    name: "$CI_REGISTRY_IMAGE:latest"
+    entrypoint: [""]
+  script:
+    - pytest --cov=src --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=80 --maxfail=1 --disable-warnings -v
+  coverage: '/TOTAL.+ ([0-9]{1,3}%)/'
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+    expire_in: 1 week
+  
+ruff_check:
+  stage: lint
+  image:
+    name: "$CI_REGISTRY_IMAGE:latest"
+    entrypoint: [""]
+  script:
+    - ruff check . --output-format=junit > ruff-check.xml
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - ruff-check.xml
+    expire_in: 1 week
+
+
+ruff_format:
+  stage: lint
+  image:
+    name: "$CI_REGISTRY_IMAGE:latest"
+    entrypoint: [""]
+  script:
+    - ruff format --check . > ruff-format.txt
+  artifacts:
+    when: always
+    paths:
+      - ruff-format.txt
+    expire_in: 1 week
+
+
+deploy:
+  stage: deploy
+  image: docker:19.03.12
+  variables:
+    DOCKER_HOST: tcp://docker:2375/
+    DOCKER_DRIVER: overlay2
+    DOCKER_TLS_CERTDIR: ""
+  services:
+    - name: docker:dind
+      entrypoint: ["env", "-u", "DOCKER_HOST"]
+      command: ["dockerd-entrypoint.sh"]
+  before_script:
+    - test -n "$DOCKERHUB_USERNAME" || (echo "DOCKERHUB_USERNAME is not set in GitLab CI/CD variables" && exit 1)
+    - test -n "$DOCKERHUB_TOKEN" || (echo "DOCKERHUB_TOKEN is not set in GitLab CI/CD variables" && exit 1)
+    - test -n "$DOCKERHUB_IMAGE" || (echo "DOCKERHUB_IMAGE is not set in GitLab CI/CD variables" && exit 1)
+    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+  script:
+    - docker build --pull -f Dockerfile.prod -t "$DOCKERHUB_IMAGE:latest" .
+    - docker push "$DOCKERHUB_IMAGE:latest"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"'
+
+
